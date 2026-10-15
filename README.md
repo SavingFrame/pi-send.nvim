@@ -118,6 +118,8 @@ require('pi_send').setup({
     current_session_only = true,
   },
   send = {
+    -- Save the current file before sending. Abort if saving fails.
+    save_before_send = true,
     -- Append a newline after the rendered message before pasting it into tmux.
     append_newline = true,
   },
@@ -130,6 +132,8 @@ require('pi_send').setup({
   },
 })
 ```
+
+Before sending, modified named file buffers are saved, including new files. Unnamed and non-file buffers are skipped. Set `send.save_before_send = false` to disable saving. Write autocommands run normally, and context is rendered after saving.
 
 ## Placeholders
 

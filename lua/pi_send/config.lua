@@ -5,6 +5,7 @@ local defaults = {
     current_session_only = true,
   },
   send = {
+    save_before_send = true,
     append_newline = true,
   },
   templates = {
