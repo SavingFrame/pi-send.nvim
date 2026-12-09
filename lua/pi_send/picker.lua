@@ -1,22 +1,26 @@
+local backend = require('pi_send.backend')
 local notify = require('pi_send.notify').notify
-local tmux = require('pi_send.tmux')
 
 local M = {}
 
-local function label(pane)
-  local title = pane.title ~= '' and pane.title or pane.command
-  return string.format('[%s:%s] %s', pane.session, pane.window_index, title)
+local function prefix(pane, multi)
+  local tag = multi and (pane.backend .. ' ') or ''
+  return string.format('[%s%s:%s] ', tag, pane.session, pane.window_index)
+end
+
+local function title(pane)
+  return pane.title ~= '' and pane.title or pane.command
 end
 
 function M.choose(cb)
-  local ok, panes = pcall(tmux.panes)
+  local ok, panes = pcall(backend.panes)
   if not ok then
     notify(panes, vim.log.levels.ERROR)
     return
   end
 
   if #panes == 0 then
-    notify('No tmux panes with pi found', vim.log.levels.WARN)
+    notify('No panes with pi found', vim.log.levels.WARN)
     return
   end
 
@@ -25,15 +29,22 @@ function M.choose(cb)
     return
   end
 
+  local seen = {}
+  for _, pane in ipairs(panes) do
+    seen[pane.backend] = true
+  end
+  local multi = vim.tbl_count(seen) > 1
+
   vim.ui.select(panes, {
     prompt = 'Select pi pane:',
-    format_item = label,
+    format_item = function(pane)
+      return prefix(pane, multi) .. title(pane)
+    end,
     snacks = {
       format = function(pane)
-        local title = pane.title ~= '' and pane.title or pane.command
         return {
-          { '[' .. pane.session .. ':' .. pane.window_index .. '] ', 'Comment' },
-          { title, 'Normal' },
+          { prefix(pane, multi), 'Comment' },
+          { title(pane), 'Normal' },
         }
       end,
     },
