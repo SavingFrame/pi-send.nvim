@@ -2,9 +2,9 @@
 
 ![pi-send.nvim demo](assets/demo.gif)
 
-Send Neovim context to a [`pi`](https://github.com/earendil-works/pi-coding-agent) coding agent running in a tmux pane.
+Send Neovim context to a [`pi`](https://github.com/earendil-works/pi-coding-agent) coding agent running in a tmux or [Rex](https://www.superlogical.com/rex) pane.
 
-`pi-send.nvim` turns file locations, cursor positions, and visual selections into short prompts, then pastes them into the matching `pi` pane through tmux buffers. It is meant for a local workflow where Neovim and `pi` share the same tmux server.
+`pi-send.nvim` turns file locations, cursor positions, and visual selections into short prompts, then pastes them into the matching `pi` pane through tmux buffers or the Rex terminal API. It is meant for a local workflow where Neovim and `pi` share the same tmux or Rex server.
 
 Inspired by [`sidekick.nvim`](https://github.com/folke/sidekick.nvim).
 
@@ -12,16 +12,16 @@ Inspired by [`sidekick.nvim`](https://github.com/folke/sidekick.nvim).
 
 There is also [`auto-title`](extensions/auto-title.ts), a small `pi` extension that I use together with this plugin. After the first user message it sets the terminal title to something like `pi|<title>`.
 
-This makes choosing sessions much better. Instead of looking at a list of random tmux panes, I can see what each `pi` session is about and send context to the correct one.
+This makes choosing sessions much better. Instead of looking at a list of random panes, I can see what each `pi` session is about and send context to the correct one.
 
 Install it by copying `extensions/auto-title.ts` to `~/.pi/agent/extensions/auto-title.ts`, then restart `pi` or run `/reload`.
 
 ## Requirements
 
 - Neovim 0.10 or newer
-- tmux
-- `pi` running in a tmux pane
-- `ps`, used to detect whether a tmux pane process tree contains `pi`
+- tmux or Rex (the `rex` CLI on `PATH`)
+- `pi` running in a tmux pane or Rex terminal
+- `ps`, used to detect whether a pane process tree contains `pi`
 
 ## Installation
 
@@ -112,15 +112,25 @@ The plugin does not create default keymaps. Use the mappings above or add the on
 
 ```lua
 require('pi_send').setup({
+  -- Which multiplexer to search for pi panes.
+  -- 'auto' uses Rex when $REX_BLOCK is set and tmux when $TMUX is set
+  -- (both if both are set). Outside of either, it uses whichever CLI is installed.
+  -- Can also be 'tmux', 'rex', or a list such as { 'rex', 'tmux' }.
+  backend = 'auto',
   tmux = {
     -- Only search panes in the current tmux session.
+    -- Set to false to search all sessions.
+    current_session_only = true,
+  },
+  rex = {
+    -- Only search terminals in the current Rex session.
     -- Set to false to search all sessions.
     current_session_only = true,
   },
   send = {
     -- Save the current file before sending. Abort if saving fails.
     save_before_send = true,
-    -- Append a newline after the rendered message before pasting it into tmux.
+    -- Append a newline after the rendered message before sending it.
     append_newline = true,
   },
   templates = {
@@ -134,6 +144,10 @@ require('pi_send').setup({
 ```
 
 Before sending, modified named file buffers are saved, including new files. Unnamed and non-file buffers are skipped. Set `send.save_before_send = false` to disable saving. Write autocommands run normally, and context is rendered after saving.
+
+## Rex
+
+With Rex, panes are found through `rex do`, which lists terminal blocks and their processes. A block counts as a `pi` pane when its foreground process, shell, or local process tree contains `pi`. Text is sent with the terminal block's `write` method. When more than one backend returns panes, the picker prefixes each entry with `tmux` or `rex`.
 
 ## Placeholders
 

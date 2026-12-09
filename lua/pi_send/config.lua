@@ -1,7 +1,12 @@
 local M = {}
 
 local defaults = {
+  -- 'auto', 'tmux', 'rex', or a list such as { 'rex', 'tmux' }.
+  backend = 'auto',
   tmux = {
+    current_session_only = true,
+  },
+  rex = {
     current_session_only = true,
   },
   send = {
